@@ -1,37 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
-import { GridFSBucket, ObjectId } from "mongodb";
+import { ObjectId } from "mongodb";
 
 import { connectDB } from "@/lib/mongodb";
 import Event from "@/models/Event";
+import Category from "@/models/Category";
+import CertificateTemplate from "@/models/CertificateTemplate";
 import Participant from "@/models/Participant";
 import GeneratedCertificate from "@/models/GeneratedCertificate";
+import {
+  createCertificatePDF,
+  readTemplateFromGridFS,
+  type CategoryField,
+  type ParticipantRecord,
+  type TemplateField,
+} from "@/lib/certificate-pdf";
 
 type RouteContext = {
   params: Promise<{ slug: string }>;
 };
-
-function getBucket() {
-  const db = mongoose.connection.db;
-
-  if (!db) {
-    throw new Error("MongoDB connection is not available.");
-  }
-
-  return new GridFSBucket(db, { bucketName: "generatedCertificates" });
-}
-
-function streamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer> {
-  const chunks: Buffer[] = [];
-
-  return new Promise((resolve, reject) => {
-    stream.on("data", (chunk: Buffer | Uint8Array | string) => {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    });
-    stream.on("error", reject);
-    stream.on("end", () => resolve(Buffer.concat(chunks)));
-  });
-}
 
 function safeFilename(filename: string) {
   const cleaned = filename
@@ -84,7 +71,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       slug: slug.toLowerCase(),
       status: "published",
     })
-      .select("_id")
+      .select("_id name startDate endDate venue city")
       .lean();
 
     if (!event) {
@@ -94,7 +81,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
     }
 
-    // Locate the requested certificate, then verify its participant's registered email.
     const certificate = await GeneratedCertificate.findOne({
       _id: new mongoose.Types.ObjectId(generatedCertificateId),
       eventId: event._id,
@@ -108,14 +94,24 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
     }
 
-    const participant = await Participant.findOne({
-      _id: certificate.participantId,
-      eventId: event._id,
-      status: "active",
-      $or: [{ normalizedEmail: email }, { email: { $regex: `^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" } }],
-    })
-      .select("_id")
-      .lean();
+    const [participant, category, template] = await Promise.all([
+      Participant.findOne({
+        _id: certificate.participantId,
+        eventId: event._id,
+        status: "active",
+        $or: [
+          { normalizedEmail: email },
+          {
+            email: {
+              $regex: `^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+              $options: "i",
+            },
+          },
+        ],
+      }).lean() as unknown as Promise<ParticipantRecord | null>,
+      Category.findById(certificate.categoryId).lean(),
+      CertificateTemplate.findById(certificate.templateId).lean(),
+    ]);
 
     if (!participant) {
       return NextResponse.json(
@@ -124,25 +120,31 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
     }
 
-    const fileId = new ObjectId(String(certificate.fileId));
-    const bucket = getBucket();
-    const storedFiles = await bucket.find({ _id: fileId }).toArray();
-
-    if (!storedFiles.length) {
+    if (!category || !template) {
       return NextResponse.json(
-        { success: false, message: "The certificate file was not found." },
+        { success: false, message: "Certificate template or category was not found." },
         { status: 404 }
       );
     }
 
-    const pdfBuffer = await streamToBuffer(bucket.openDownloadStream(fileId));
+    const templateBuffer = await readTemplateFromGridFS(
+      new ObjectId(String(template.fileId))
+    );
 
-    if (!pdfBuffer.length) {
-      return NextResponse.json(
-        { success: false, message: "The certificate file is empty." },
-        { status: 404 }
-      );
-    }
+    const pdfBuffer = await createCertificatePDF(
+      templateBuffer,
+      template.mimeType,
+      (template.fields || []) as unknown as TemplateField[],
+      participant,
+      {
+        name: event.name,
+        startDate: event.startDate,
+        endDate: event.endDate,
+        venue: event.venue,
+        city: event.city,
+      },
+      (category.fields || []) as CategoryField[]
+    );
 
     await GeneratedCertificate.updateOne(
       { _id: certificate._id, status: "generated" },
@@ -164,7 +166,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     });
   } catch (error) {
     console.error("Public certificate download error:", error);
-
     return NextResponse.json(
       { success: false, message: "Unable to download this certificate." },
       { status: 500 }
