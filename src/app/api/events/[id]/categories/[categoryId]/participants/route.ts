@@ -28,6 +28,10 @@ function createCertificateId() {
   return `CERT-${randomBytes(5).toString("hex").toUpperCase()}`;
 }
 
+function escapeRegex(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function getFieldValue(
   data: ParticipantData,
   field: CategoryField
@@ -60,6 +64,44 @@ function findEmailField(fields: CategoryField[]) {
         field.label.toLowerCase().includes("email")
     )
   );
+}
+
+function findMobileField(fields: CategoryField[]) {
+  return (
+    fields.find((field) =>
+      ["tel", "phone", "mobile"].includes(field.type.toLowerCase())
+    ) ||
+    fields.find((field) => {
+      const normalizedKey = field.key
+        .toLowerCase()
+        .replace(/[_\s-]/g, "");
+      const normalizedLabel = field.label
+        .toLowerCase()
+        .replace(/[_\s-]/g, "");
+
+      return (
+        [
+          "mobile",
+          "mobilenumber",
+          "phone",
+          "phonenumber",
+          "contact",
+          "contactnumber",
+          "whatsapp",
+          "whatsappnumber",
+        ].includes(normalizedKey) ||
+        normalizedLabel.includes("mobile") ||
+        normalizedLabel.includes("phone") ||
+        normalizedLabel.includes("whatsapp")
+      );
+    })
+  );
+}
+
+function normalizeMobile(value: string): string | undefined {
+  const digits = value.replace(/\D/g, "");
+  if (!digits) return undefined;
+  return digits.length > 10 ? digits.slice(-10) : digits;
 }
 
 function validateParticipantData(
@@ -101,6 +143,20 @@ function validateParticipantData(
     }
 
     if (
+      ["tel", "phone", "mobile"].includes(field.type.toLowerCase()) &&
+      value
+    ) {
+      const digits = value.replace(/\D/g, "");
+
+      if (digits.length < 7 || digits.length > 15) {
+        return {
+          success: false as const,
+          message: `Enter a valid ${field.label}.`,
+        };
+      }
+    }
+
+    if (
       field.type === "select" &&
       value &&
       field.options?.length &&
@@ -126,6 +182,9 @@ function validateParticipantData(
   const participantName = getFieldValue(data, nameField);
   const emailField = findEmailField(fields);
   const email = emailField ? getFieldValue(data, emailField) : "";
+  const mobileField = findMobileField(fields);
+  const mobile = mobileField ? getFieldValue(data, mobileField) : "";
+  const normalizedMobile = mobile ? normalizeMobile(mobile) : undefined;
 
   return {
     success: true as const,
@@ -133,6 +192,8 @@ function validateParticipantData(
     participantName,
     email: email || undefined,
     normalizedEmail: email ? email.toLowerCase() : undefined,
+    mobile: mobile || undefined,
+    normalizedMobile,
   };
 }
 
@@ -212,11 +273,22 @@ export async function GET(
     }
 
     if (search) {
-      filter.$or = [
-        { participantName: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
-        { certificateId: { $regex: search, $options: "i" } },
+      const escapedSearch = escapeRegex(search);
+      const searchDigits = search.replace(/\D/g, "");
+      const orConditions: Array<Record<string, unknown>> = [
+        { participantName: { $regex: escapedSearch, $options: "i" } },
+        { email: { $regex: escapedSearch, $options: "i" } },
+        { mobile: { $regex: escapedSearch, $options: "i" } },
+        { certificateId: { $regex: escapedSearch, $options: "i" } },
       ];
+
+      if (searchDigits.length >= 4) {
+        orConditions.push({
+          normalizedMobile: { $regex: escapeRegex(searchDigits) },
+        });
+      }
+
+      filter.$or = orConditions;
     }
 
     const total = await Participant.countDocuments(filter);
@@ -331,6 +403,8 @@ export async function POST(
         participantName: result.participantName,
         email: result.email,
         normalizedEmail: result.normalizedEmail,
+        mobile: result.mobile,
+        normalizedMobile: result.normalizedMobile,
         data: result.data,
         createdBy: admin.adminId,
       });
@@ -413,6 +487,8 @@ export async function POST(
           participantName: result.participantName,
           email: result.email,
           normalizedEmail: result.normalizedEmail,
+          mobile: result.mobile,
+          normalizedMobile: result.normalizedMobile,
           data: result.data,
           createdBy: admin.adminId,
         });
