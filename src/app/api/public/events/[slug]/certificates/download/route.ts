@@ -46,34 +46,22 @@ function normalizeMobileDigits(value: unknown) {
   return digits.length > 10 ? digits.slice(-10) : digits;
 }
 
-function verifyParticipantAccess(
+function verifyParticipantQuery(
   participant: Record<string, unknown>,
-  lookup: { name: string; mobileDigits: string; email: string }
+  rawQuery: string
 ) {
-  if (lookup.name) {
-    const storedName = normalizeName(
-      typeof participant.participantName === "string"
-        ? participant.participantName
-        : ""
-    );
-    const queryName = normalizeName(lookup.name);
+  const trimmed = rawQuery.trim();
+  const lower = trimmed.toLowerCase();
 
-    if (
-      storedName !== queryName &&
-      stripHonorific(storedName) !== stripHonorific(queryName)
-    ) {
-      return false;
-    }
-  }
-
-  if (lookup.email) {
-    const candidates = new Set<string>();
+  // 1. Email match
+  if (trimmed.includes("@")) {
+    const emailCandidates = new Set<string>();
 
     if (typeof participant.normalizedEmail === "string") {
-      candidates.add(participant.normalizedEmail.trim().toLowerCase());
+      emailCandidates.add(participant.normalizedEmail.trim().toLowerCase());
     }
     if (typeof participant.email === "string") {
-      candidates.add(participant.email.trim().toLowerCase());
+      emailCandidates.add(participant.email.trim().toLowerCase());
     }
     if (participant.data && typeof participant.data === "object") {
       for (const [key, val] of Object.entries(
@@ -83,17 +71,17 @@ function verifyParticipantAccess(
           typeof val === "string" &&
           (key.toLowerCase().includes("email") || val.includes("@"))
         ) {
-          candidates.add(val.trim().toLowerCase());
+          emailCandidates.add(val.trim().toLowerCase());
         }
       }
     }
 
-    if (!candidates.has(lookup.email)) {
-      return false;
-    }
+    return emailCandidates.has(lower);
   }
 
-  if (lookup.mobileDigits) {
+  // 2. Mobile number match
+  const queryDigits = normalizeMobileDigits(trimmed);
+  if (!/[a-zA-Z]/.test(trimmed) && queryDigits.length >= 7) {
     const mobileCandidates = new Set<string>();
 
     const topNormalized = normalizeMobileDigits(participant.normalizedMobile);
@@ -120,12 +108,23 @@ function verifyParticipantAccess(
       }
     }
 
-    if (!mobileCandidates.has(lookup.mobileDigits)) {
-      return false;
-    }
+    return mobileCandidates.has(queryDigits);
   }
 
-  return true;
+  // 3. Name match
+  const storedName = normalizeName(
+    typeof participant.participantName === "string"
+      ? participant.participantName
+      : ""
+  );
+  const queryName = normalizeName(trimmed);
+
+  if (!storedName || !queryName) return false;
+
+  return (
+    storedName === queryName ||
+    stripHonorific(storedName) === stripHonorific(queryName)
+  );
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
@@ -141,27 +140,21 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     const payload = body as Record<string, unknown>;
-    const name = typeof payload.name === "string" ? payload.name.trim() : "";
-    const mobile =
-      typeof payload.mobile === "string" ? payload.mobile.trim() : "";
-    const email =
-      typeof payload.email === "string"
-        ? payload.email.trim().toLowerCase()
-        : "";
+    const rawQuery =
+      typeof payload.query === "string"
+        ? payload.query.trim()
+        : typeof payload.email === "string"
+          ? payload.email.trim()
+          : "";
     const generatedCertificateId =
       typeof payload.generatedCertificateId === "string"
         ? payload.generatedCertificateId.trim()
         : "";
 
-    const mobileDigits = mobile ? normalizeMobileDigits(mobile) : "";
-
     if (
-      (!name && !mobile && !email) ||
-      (name && (name.length < 2 || name.length > 150)) ||
-      (mobile &&
-        (mobileDigits.length < 7 || mobile.replace(/\D/g, "").length > 15)) ||
-      (email &&
-        (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) ||
+      !rawQuery ||
+      rawQuery.length < 2 ||
+      rawQuery.length > 254 ||
       !mongoose.isValidObjectId(generatedCertificateId)
     ) {
       return NextResponse.json(
@@ -214,9 +207,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     if (
       !participant ||
-      !verifyParticipantAccess(
+      !verifyParticipantQuery(
         participant as unknown as Record<string, unknown>,
-        { name, mobileDigits, email }
+        rawQuery
       )
     ) {
       return NextResponse.json(
