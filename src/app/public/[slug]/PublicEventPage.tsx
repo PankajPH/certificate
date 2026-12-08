@@ -12,6 +12,7 @@ import {
   MapPin,
   Search,
   ShieldCheck,
+  Tag,
 } from "lucide-react";
 
 type PublicEvent = {
@@ -32,6 +33,7 @@ type CertificateResult = {
   fileName: string;
   generatedAt: string;
   categoryId: string;
+  categoryName?: string;
   participantName?: string;
 };
 
@@ -54,6 +56,10 @@ export default function PublicEventPage({
   const [downloadingId, setDownloadingId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const uniqueCategoryCount = new Set(
+    certificates.map((cert) => cert.categoryId).filter(Boolean)
+  ).size;
 
   const formatDate = (value: string) =>
     new Date(value).toLocaleDateString("en-IN", {
@@ -293,6 +299,10 @@ export default function PublicEventPage({
         <div className="space-y-5">
           <div className="rounded-2xl border border-orange-100 bg-white p-6 shadow-sm sm:p-8">
             <div className="flex items-start gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-sm font-extrabold text-[#EA580C]">
+                01
+              </div>
+
               <div>
                 <h2 className="text-xl font-extrabold tracking-tight text-[#241000] sm:text-2xl">
                   Find your certificate
@@ -410,6 +420,9 @@ export default function PublicEventPage({
                     <p className="mt-1 text-xs text-[#8b776b]">
                       {certificates.length} certificate
                       {certificates.length === 1 ? "" : "s"} available
+                      {uniqueCategoryCount > 1
+                        ? ` across ${uniqueCategoryCount} categories`
+                        : ""}
                     </p>
                   </div>
 
@@ -435,8 +448,17 @@ export default function PublicEventPage({
                             {certificate.fileName}
                           </p>
 
+                          {certificate.categoryName && (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1 rounded-md border border-orange-200/80 bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700">
+                                <Tag size={11} />
+                                {certificate.categoryName}
+                              </span>
+                            </div>
+                          )}
+
                           {!participantName && certificate.participantName && (
-                            <p className="mt-0.5 text-xs font-medium text-[#49372c]">
+                            <p className="mt-1 text-xs font-medium text-[#49372c]">
                               {certificate.participantName}
                             </p>
                           )}
