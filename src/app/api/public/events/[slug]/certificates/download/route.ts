@@ -31,6 +31,103 @@ function safeFilename(filename: string) {
   return base.toLowerCase().endsWith(".pdf") ? base : `${base}.pdf`;
 }
 
+function normalizeName(value: string) {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function stripHonorific(value: string) {
+  return value.replace(/^(dr|mr|mrs|ms|miss|prof)\.?\s+/i, "").trim();
+}
+
+function normalizeMobileDigits(value: unknown) {
+  if (value === undefined || value === null) return "";
+  const digits = String(value).replace(/\D/g, "");
+  if (!digits) return "";
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+function verifyParticipantAccess(
+  participant: Record<string, unknown>,
+  lookup: { name: string; mobileDigits: string; email: string }
+) {
+  if (lookup.name) {
+    const storedName = normalizeName(
+      typeof participant.participantName === "string"
+        ? participant.participantName
+        : ""
+    );
+    const queryName = normalizeName(lookup.name);
+
+    if (
+      storedName !== queryName &&
+      stripHonorific(storedName) !== stripHonorific(queryName)
+    ) {
+      return false;
+    }
+  }
+
+  if (lookup.email) {
+    const candidates = new Set<string>();
+
+    if (typeof participant.normalizedEmail === "string") {
+      candidates.add(participant.normalizedEmail.trim().toLowerCase());
+    }
+    if (typeof participant.email === "string") {
+      candidates.add(participant.email.trim().toLowerCase());
+    }
+    if (participant.data && typeof participant.data === "object") {
+      for (const [key, val] of Object.entries(
+        participant.data as Record<string, unknown>
+      )) {
+        if (
+          typeof val === "string" &&
+          (key.toLowerCase().includes("email") || val.includes("@"))
+        ) {
+          candidates.add(val.trim().toLowerCase());
+        }
+      }
+    }
+
+    if (!candidates.has(lookup.email)) {
+      return false;
+    }
+  }
+
+  if (lookup.mobileDigits) {
+    const mobileCandidates = new Set<string>();
+
+    const topNormalized = normalizeMobileDigits(participant.normalizedMobile);
+    const topRaw = normalizeMobileDigits(participant.mobile);
+    if (topNormalized.length >= 7) mobileCandidates.add(topNormalized);
+    if (topRaw.length >= 7) mobileCandidates.add(topRaw);
+
+    if (participant.data && typeof participant.data === "object") {
+      for (const [key, val] of Object.entries(
+        participant.data as Record<string, unknown>
+      )) {
+        const lowerKey = key.toLowerCase();
+        if (
+          lowerKey.includes("mobile") ||
+          lowerKey.includes("phone") ||
+          lowerKey.includes("contact") ||
+          lowerKey.includes("whatsapp")
+        ) {
+          const digits = normalizeMobileDigits(val);
+          if (digits.length >= 7) {
+            mobileCandidates.add(digits);
+          }
+        }
+      }
+    }
+
+    if (!mobileCandidates.has(lookup.mobileDigits)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const { slug } = await context.params;
@@ -44,6 +141,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     const payload = body as Record<string, unknown>;
+    const name = typeof payload.name === "string" ? payload.name.trim() : "";
+    const mobile =
+      typeof payload.mobile === "string" ? payload.mobile.trim() : "";
     const email =
       typeof payload.email === "string"
         ? payload.email.trim().toLowerCase()
@@ -53,10 +153,15 @@ export async function POST(request: NextRequest, context: RouteContext) {
         ? payload.generatedCertificateId.trim()
         : "";
 
+    const mobileDigits = mobile ? normalizeMobileDigits(mobile) : "";
+
     if (
-      !email ||
-      email.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      (!name && !mobile && !email) ||
+      (name && (name.length < 2 || name.length > 150)) ||
+      (mobile &&
+        (mobileDigits.length < 7 || mobile.replace(/\D/g, "").length > 15)) ||
+      (email &&
+        (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) ||
       !mongoose.isValidObjectId(generatedCertificateId)
     ) {
       return NextResponse.json(
@@ -89,7 +194,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     if (!certificate) {
       return NextResponse.json(
-        { success: false, message: "This certificate is unavailable or has been revoked." },
+        {
+          success: false,
+          message: "This certificate is unavailable or has been revoked.",
+        },
         { status: 404 }
       );
     }
@@ -99,30 +207,33 @@ export async function POST(request: NextRequest, context: RouteContext) {
         _id: certificate.participantId,
         eventId: event._id,
         status: "active",
-        $or: [
-          { normalizedEmail: email },
-          {
-            email: {
-              $regex: `^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
-              $options: "i",
-            },
-          },
-        ],
       }).lean() as unknown as Promise<ParticipantRecord | null>,
       Category.findById(certificate.categoryId).lean(),
       CertificateTemplate.findById(certificate.templateId).lean(),
     ]);
 
-    if (!participant) {
+    if (
+      !participant ||
+      !verifyParticipantAccess(
+        participant as unknown as Record<string, unknown>,
+        { name, mobileDigits, email }
+      )
+    ) {
       return NextResponse.json(
-        { success: false, message: "Email verification failed for this certificate." },
+        {
+          success: false,
+          message: "Verification failed for this certificate.",
+        },
         { status: 403 }
       );
     }
 
     if (!category || !template) {
       return NextResponse.json(
-        { success: false, message: "Certificate template or category was not found." },
+        {
+          success: false,
+          message: "Certificate template or category was not found.",
+        },
         { status: 404 }
       );
     }
