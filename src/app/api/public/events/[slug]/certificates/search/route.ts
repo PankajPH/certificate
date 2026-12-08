@@ -21,10 +21,7 @@ type LeanParticipant = {
 };
 
 function normalizeName(value: string) {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, " ");
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 function stripHonorific(value: string) {
@@ -38,31 +35,22 @@ function normalizeMobileDigits(value: unknown) {
   return digits.length > 10 ? digits.slice(-10) : digits;
 }
 
-function participantMatchesLookup(
+function participantMatchesQuery(
   participant: LeanParticipant,
-  lookup: { name: string; mobileDigits: string; email: string }
+  rawQuery: string
 ) {
-  if (lookup.name) {
-    const storedName = normalizeName(participant.participantName || "");
-    const queryName = normalizeName(lookup.name);
+  const trimmed = rawQuery.trim();
+  const lower = trimmed.toLowerCase();
 
-    const exactMatch = storedName === queryName;
-    const honorificMatch =
-      stripHonorific(storedName) === stripHonorific(queryName);
-
-    if (!exactMatch && !honorificMatch) {
-      return false;
-    }
-  }
-
-  if (lookup.email) {
-    const candidates = new Set<string>();
+  // 1. Email match
+  if (trimmed.includes("@")) {
+    const emailCandidates = new Set<string>();
 
     if (participant.normalizedEmail) {
-      candidates.add(participant.normalizedEmail.trim().toLowerCase());
+      emailCandidates.add(participant.normalizedEmail.trim().toLowerCase());
     }
     if (participant.email) {
-      candidates.add(participant.email.trim().toLowerCase());
+      emailCandidates.add(participant.email.trim().toLowerCase());
     }
     if (participant.data && typeof participant.data === "object") {
       for (const [key, val] of Object.entries(participant.data)) {
@@ -70,17 +58,17 @@ function participantMatchesLookup(
           typeof val === "string" &&
           (key.toLowerCase().includes("email") || val.includes("@"))
         ) {
-          candidates.add(val.trim().toLowerCase());
+          emailCandidates.add(val.trim().toLowerCase());
         }
       }
     }
 
-    if (!candidates.has(lookup.email)) {
-      return false;
-    }
+    return emailCandidates.has(lower);
   }
 
-  if (lookup.mobileDigits) {
+  // 2. Mobile number match (no letters and at least 7 digits)
+  const queryDigits = normalizeMobileDigits(trimmed);
+  if (!/[a-zA-Z]/.test(trimmed) && queryDigits.length >= 7) {
     const mobileCandidates = new Set<string>();
 
     const topNormalized = normalizeMobileDigits(participant.normalizedMobile);
@@ -105,12 +93,19 @@ function participantMatchesLookup(
       }
     }
 
-    if (!mobileCandidates.has(lookup.mobileDigits)) {
-      return false;
-    }
+    return mobileCandidates.has(queryDigits);
   }
 
-  return true;
+  // 3. Name match (case-insensitive, normalized spaces, ignores Dr./Mr./Ms. prefixes)
+  const storedName = normalizeName(participant.participantName || "");
+  const queryName = normalizeName(trimmed);
+
+  if (!storedName || !queryName) return false;
+
+  return (
+    storedName === queryName ||
+    stripHonorific(storedName) === stripHonorific(queryName)
+  );
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
@@ -129,46 +124,27 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     const payload = body as Record<string, unknown>;
-    const name = typeof payload.name === "string" ? payload.name.trim() : "";
-    const mobile =
-      typeof payload.mobile === "string" ? payload.mobile.trim() : "";
-    const email =
-      typeof payload.email === "string"
-        ? payload.email.trim().toLowerCase()
-        : "";
+    const rawQuery =
+      typeof payload.query === "string"
+        ? payload.query.trim()
+        : typeof payload.email === "string"
+          ? payload.email.trim()
+          : "";
 
-    if (!name && !mobile && !email) {
+    if (!rawQuery || rawQuery.length < 2 || rawQuery.length > 254) {
       return NextResponse.json(
         {
           success: false,
           message:
-            "Enter at least one detail (name, mobile number, or email address).",
+            "Enter your registered name, mobile number, or email address.",
         },
         { status: 400 }
       );
     }
 
-    if (name && (name.length < 2 || name.length > 150)) {
-      return NextResponse.json(
-        { success: false, message: "Enter a valid full name." },
-        { status: 400 }
-      );
-    }
-
-    const mobileDigits = mobile ? normalizeMobileDigits(mobile) : "";
     if (
-      mobile &&
-      (mobileDigits.length < 7 || mobile.replace(/\D/g, "").length > 15)
-    ) {
-      return NextResponse.json(
-        { success: false, message: "Enter a valid mobile number." },
-        { status: 400 }
-      );
-    }
-
-    if (
-      email &&
-      (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      rawQuery.includes("@") &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawQuery.toLowerCase())
     ) {
       return NextResponse.json(
         { success: false, message: "Enter a valid email address." },
@@ -202,7 +178,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       .lean()) as unknown as LeanParticipant[];
 
     const participants = activeParticipants.filter((participant) =>
-      participantMatchesLookup(participant, { name, mobileDigits, email })
+      participantMatchesQuery(participant, rawQuery)
     );
 
     if (!participants.length) {
@@ -210,7 +186,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
         {
           success: false,
           message:
-            "No matching participant record was found for these details in this event.",
+            "No matching participant record was found for this detail in this event.",
         },
         { status: 404 }
       );
@@ -248,7 +224,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       })),
       message: certificates.length
         ? undefined
-        : "No generated certificates are available for these details yet.",
+        : "No generated certificates are available for this record yet.",
     });
   } catch (error) {
     console.error("Public certificate search error:", error);
