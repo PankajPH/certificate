@@ -1,4 +1,3 @@
-
 import mongoose, { Schema, type Model } from "mongoose";
 
 export interface ParticipantDocument extends mongoose.Document {
@@ -8,6 +7,8 @@ export interface ParticipantDocument extends mongoose.Document {
   participantName: string;
   email?: string;
   normalizedEmail?: string;
+  mobile?: string;
+  normalizedMobile?: string;
   data: Record<string, unknown>;
   status: "active" | "inactive";
   createdBy: string;
@@ -50,6 +51,14 @@ const ParticipantSchema = new Schema<ParticipantDocument>(
       trim: true,
       lowercase: true,
     },
+    mobile: {
+      type: String,
+      trim: true,
+    },
+    normalizedMobile: {
+      type: String,
+      trim: true,
+    },
     data: {
       type: Schema.Types.Mixed,
       default: {},
@@ -76,6 +85,11 @@ ParticipantSchema.index(
     },
   }
 );
+
+ParticipantSchema.index({
+  eventId: 1,
+  normalizedMobile: 1,
+});
 
 ParticipantSchema.index({
   eventId: 1,
