@@ -1,4 +1,3 @@
-
 "use client";
 
 import { type FormEvent, useState } from "react";
@@ -11,8 +10,10 @@ import {
   Loader2,
   Mail,
   MapPin,
+  Phone,
   Search,
   ShieldCheck,
+  User,
 } from "lucide-react";
 
 type PublicEvent = {
@@ -33,6 +34,7 @@ type CertificateResult = {
   fileName: string;
   generatedAt: string;
   categoryId: string;
+  participantName?: string;
 };
 
 type SearchResult = {
@@ -47,6 +49,8 @@ export default function PublicEventPage({
 }: {
   event: PublicEvent;
 }) {
+  const [name, setName] = useState("");
+  const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
   const [participantName, setParticipantName] = useState("");
   const [certificates, setCertificates] = useState<CertificateResult[]>([]);
@@ -54,6 +58,10 @@ export default function PublicEventPage({
   const [downloadingId, setDownloadingId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const hasSearchInput = Boolean(
+    name.trim() || mobile.trim() || email.trim()
+  );
 
   const formatDate = (value: string) =>
     new Date(value).toLocaleDateString("en-IN", {
@@ -77,6 +85,8 @@ export default function PublicEventPage({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            name: name.trim(),
+            mobile: mobile.trim(),
             email: email.trim(),
           }),
         }
@@ -118,6 +128,8 @@ export default function PublicEventPage({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            name: name.trim(),
+            mobile: mobile.trim(),
             email: email.trim(),
             generatedCertificateId: certificate.id,
           }),
@@ -298,8 +310,9 @@ export default function PublicEventPage({
             </h2>
 
             <p className="mt-3 text-sm leading-7 text-[#806e63]">
-              Enter your registered email address. We will verify it against
-              the participant records for this event and show available certificates.
+              Enter your registered name, mobile number, or email address
+              (any one or a combination) to verify your record and download
+              available certificates.
             </p>
           </div>
 
@@ -307,10 +320,64 @@ export default function PublicEventPage({
             <form onSubmit={handleSearch} className="space-y-4">
               <div>
                 <label
+                  htmlFor="participant-name"
+                  className="mb-2 block text-xs font-bold text-[#49372c]"
+                >
+                  Full name
+                </label>
+
+                <div className="relative">
+                  <User
+                    size={17}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a18d81]"
+                  />
+
+                  <input
+                    id="participant-name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    maxLength={150}
+                    autoComplete="name"
+                    placeholder="Enter your registered name"
+                    className="h-12 w-full rounded-xl border border-[#eee2da] bg-[#fffaf7] pl-11 pr-4 text-sm outline-none transition placeholder:text-[#b4a399] focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="mobile"
+                  className="mb-2 block text-xs font-bold text-[#49372c]"
+                >
+                  Mobile number
+                </label>
+
+                <div className="relative">
+                  <Phone
+                    size={17}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a18d81]"
+                  />
+
+                  <input
+                    id="mobile"
+                    type="tel"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value)}
+                    maxLength={25}
+                    autoComplete="tel"
+                    placeholder="e.g. 9876543210"
+                    className="h-12 w-full rounded-xl border border-[#eee2da] bg-[#fffaf7] pl-11 pr-4 text-sm outline-none transition placeholder:text-[#b4a399] focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
                   htmlFor="email"
                   className="mb-2 block text-xs font-bold text-[#49372c]"
                 >
-                  Registered email address
+                  Email address
                 </label>
 
                 <div className="relative">
@@ -323,8 +390,7 @@ export default function PublicEventPage({
                     id="email"
                     type="email"
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    required
+                    onChange={(e) => setEmail(e.target.value)}
                     maxLength={254}
                     autoComplete="email"
                     placeholder="you@example.com"
@@ -335,7 +401,7 @@ export default function PublicEventPage({
 
               <button
                 type="submit"
-                disabled={searching || !email.trim()}
+                disabled={searching || !hasSearchInput}
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-5 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:bg-[#c94b08] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {searching ? (
@@ -353,8 +419,8 @@ export default function PublicEventPage({
                 size={15}
                 className="mt-0.5 shrink-0 text-emerald-600"
               />
-              Your email address is used only to verify certificate access and
-              is never displayed publicly.
+              Your details are used only to verify certificate access and are
+              never displayed publicly.
             </div>
           </div>
         </div>
@@ -397,7 +463,9 @@ export default function PublicEventPage({
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-sm font-bold text-[#241000]">
-                      Hello, {participantName}
+                      {participantName
+                        ? `Hello, ${participantName}`
+                        : "Matching certificates"}
                     </p>
 
                     <p className="mt-1 text-xs text-[#8b776b]">
@@ -427,6 +495,12 @@ export default function PublicEventPage({
                           <p className="truncate text-sm font-bold text-[#241000]">
                             {certificate.fileName}
                           </p>
+
+                          {!participantName && certificate.participantName && (
+                            <p className="mt-0.5 text-xs font-medium text-[#49372c]">
+                              {certificate.participantName}
+                            </p>
+                          )}
 
                           <p className="mt-1 text-[11px] text-[#9a877c]">
                             Certificate ID: {certificate.certificateId}
@@ -465,8 +539,8 @@ export default function PublicEventPage({
                 </h4>
 
                 <p className="mt-2 max-w-xs text-xs leading-6 text-[#a18d81]">
-                  Complete the verification form to check whether your event
-                  certificates are ready.
+                  Enter your name, mobile number, or email address to check
+                  whether your event certificates are ready.
                 </p>
               </div>
             ) : null}
