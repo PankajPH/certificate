@@ -54,6 +54,9 @@ export default function PublicEventPage({
   const [certificates, setCertificates] = useState<CertificateResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [downloadingId, setDownloadingId] = useState("");
+  const [downloadedIds, setDownloadedIds] = useState<Record<string, boolean>>(
+    {}
+  );
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -78,6 +81,7 @@ export default function PublicEventPage({
     setNotice("");
     setCertificates([]);
     setParticipantName("");
+    setDownloadedIds({});
 
     try {
       const response = await fetch(
@@ -160,6 +164,11 @@ export default function PublicEventPage({
       anchor.remove();
 
       URL.revokeObjectURL(objectUrl);
+
+      setDownloadedIds((prev) => ({
+        ...prev,
+        [certificate.id]: true,
+      }));
     } catch (downloadError) {
       setError(
         downloadError instanceof Error
@@ -299,6 +308,9 @@ export default function PublicEventPage({
         <div className="space-y-5">
           <div className="rounded-2xl border border-orange-100 bg-white p-6 shadow-sm sm:p-8">
             <div className="flex items-start gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-sm font-extrabold text-[#EA580C]">
+                01
+              </div>
 
               <div>
                 <h2 className="text-xl font-extrabold tracking-tight text-[#241000] sm:text-2xl">
@@ -430,60 +442,79 @@ export default function PublicEventPage({
                 </div>
 
                 <div className="space-y-3">
-                  {certificates.map((certificate) => (
-                    <div
-                      key={certificate.id}
-                      className="flex flex-col gap-3 rounded-xl border border-[#f1e6df] p-4 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
-                          <FileBadge size={19} />
-                        </div>
+                  {certificates.map((certificate) => {
+                    const isDownloading = downloadingId === certificate.id;
+                    const isDownloaded = Boolean(downloadedIds[certificate.id]);
 
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-[#241000]">
-                            {certificate.fileName}
-                          </p>
-
-                          {certificate.categoryName && (
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                              <span className="inline-flex items-center gap-1 rounded-md border border-orange-200/80 bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700">
-                                <Tag size={11} />
-                                {certificate.categoryName}
-                              </span>
-                            </div>
-                          )}
-
-                          {!participantName && certificate.participantName && (
-                            <p className="mt-1 text-xs font-medium text-[#49372c]">
-                              {certificate.participantName}
-                            </p>
-                          )}
-
-                          <p className="mt-1 text-[11px] text-[#9a877c]">
-                            Certificate ID: {certificate.certificateId}
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => void handleDownload(certificate)}
-                        disabled={Boolean(downloadingId)}
-                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#EA580C] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#c94b08] disabled:cursor-not-allowed disabled:opacity-60"
+                    return (
+                      <div
+                        key={certificate.id}
+                        className="flex flex-col gap-3 rounded-xl border border-[#f1e6df] p-4 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        {downloadingId === certificate.id ? (
-                          <Loader2 size={15} className="animate-spin" />
-                        ) : (
-                          <Download size={15} />
-                        )}
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+                              isDownloaded
+                                ? "bg-emerald-50 text-emerald-600"
+                                : "bg-orange-50 text-orange-600"
+                            }`}
+                          >
+                            <FileBadge size={19} />
+                          </div>
 
-                        {downloadingId === certificate.id
-                          ? "Preparing..."
-                          : "Download PDF"}
-                      </button>
-                    </div>
-                  ))}
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-[#241000]">
+                              {certificate.fileName}
+                            </p>
+
+                            {certificate.categoryName && (
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                <span className="inline-flex items-center gap-1 rounded-md border border-orange-200/80 bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700">
+                                  <Tag size={11} />
+                                  {certificate.categoryName}
+                                </span>
+                              </div>
+                            )}
+
+                            {!participantName && certificate.participantName && (
+                              <p className="mt-1 text-xs font-medium text-[#49372c]">
+                                {certificate.participantName}
+                              </p>
+                            )}
+
+                            <p className="mt-1 text-[11px] text-[#9a877c]">
+                              Certificate ID: {certificate.certificateId}
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleDownload(certificate)}
+                          disabled={Boolean(downloadingId)}
+                          className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                            isDownloaded
+                              ? "bg-emerald-600 hover:bg-emerald-700"
+                              : "bg-[#EA580C] hover:bg-[#c94b08]"
+                          }`}
+                        >
+                          {isDownloading ? (
+                            <Loader2 size={15} className="animate-spin" />
+                          ) : isDownloaded ? (
+                            <CheckCircle2 size={15} />
+                          ) : (
+                            <Download size={15} />
+                          )}
+
+                          {isDownloading
+                            ? "Preparing..."
+                            : isDownloaded
+                              ? "Downloaded"
+                              : "Download PDF"}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             ) : !error && !notice ? (
