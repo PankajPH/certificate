@@ -2,18 +2,16 @@
 
 import { type FormEvent, useState } from "react";
 import {
+  ArrowRight,
   Award,
   CalendarDays,
   CheckCircle2,
   Download,
   FileBadge,
   Loader2,
-  Mail,
   MapPin,
-  Phone,
   Search,
   ShieldCheck,
-  User,
 } from "lucide-react";
 
 type PublicEvent = {
@@ -49,19 +47,13 @@ export default function PublicEventPage({
 }: {
   event: PublicEvent;
 }) {
-  const [name, setName] = useState("");
-  const [mobile, setMobile] = useState("");
-  const [email, setEmail] = useState("");
+  const [query, setQuery] = useState("");
   const [participantName, setParticipantName] = useState("");
   const [certificates, setCertificates] = useState<CertificateResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [downloadingId, setDownloadingId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-
-  const hasSearchInput = Boolean(
-    name.trim() || mobile.trim() || email.trim()
-  );
 
   const formatDate = (value: string) =>
     new Date(value).toLocaleDateString("en-IN", {
@@ -72,6 +64,9 @@ export default function PublicEventPage({
 
   async function handleSearch(eventObject: FormEvent<HTMLFormElement>) {
     eventObject.preventDefault();
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) return;
+
     setSearching(true);
     setError("");
     setNotice("");
@@ -85,9 +80,7 @@ export default function PublicEventPage({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            name: name.trim(),
-            mobile: mobile.trim(),
-            email: email.trim(),
+            query: trimmedQuery,
           }),
         }
       );
@@ -128,9 +121,7 @@ export default function PublicEventPage({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            name: name.trim(),
-            mobile: mobile.trim(),
-            email: email.trim(),
+            query: query.trim(),
             generatedCertificateId: certificate.id,
           }),
         }
@@ -298,123 +289,75 @@ export default function PublicEventPage({
       </section>
 
       {/* Certificate Access */}
-      <section className="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:py-16">
+      <section className="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:py-16">
         <div className="space-y-5">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[2px] text-orange-600">
-              Certificate access
-            </p>
-
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight">
-              Download your certificate
-            </h2>
-
-            <p className="mt-3 text-sm leading-7 text-[#806e63]">
-              Enter your registered name, mobile number, or email address
-              (any one or a combination) to verify your record and download
-              available certificates.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-orange-100 bg-white p-5 shadow-sm sm:p-6">
-            <form onSubmit={handleSearch} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="participant-name"
-                  className="mb-2 block text-xs font-bold text-[#49372c]"
-                >
-                  Full name
-                </label>
-
-                <div className="relative">
-                  <User
-                    size={17}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a18d81]"
-                  />
-
-                  <input
-                    id="participant-name"
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    maxLength={150}
-                    autoComplete="name"
-                    placeholder="Enter your registered name"
-                    className="h-12 w-full rounded-xl border border-[#eee2da] bg-[#fffaf7] pl-11 pr-4 text-sm outline-none transition placeholder:text-[#b4a399] focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
-                  />
-                </div>
+          <div className="rounded-2xl border border-orange-100 bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex items-start gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-sm font-extrabold text-[#EA580C]">
+                01
               </div>
 
               <div>
-                <label
-                  htmlFor="mobile"
-                  className="mb-2 block text-xs font-bold text-[#49372c]"
-                >
-                  Mobile number
-                </label>
-
-                <div className="relative">
-                  <Phone
-                    size={17}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a18d81]"
-                  />
-
-                  <input
-                    id="mobile"
-                    type="tel"
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
-                    maxLength={25}
-                    autoComplete="tel"
-                    placeholder="e.g. 9876543210"
-                    className="h-12 w-full rounded-xl border border-[#eee2da] bg-[#fffaf7] pl-11 pr-4 text-sm outline-none transition placeholder:text-[#b4a399] focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
-                  />
-                </div>
+                <h2 className="text-xl font-extrabold tracking-tight text-[#241000] sm:text-2xl">
+                  Find your certificate
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-[#806e63]">
+                  Search using the name, mobile number, or email address
+                  provided during registration.
+                </p>
               </div>
+            </div>
 
+            <form onSubmit={handleSearch} className="mt-6 space-y-4">
               <div>
                 <label
-                  htmlFor="email"
+                  htmlFor="participant-lookup"
                   className="mb-2 block text-xs font-bold text-[#49372c]"
                 >
-                  Email address
+                  Participant name, mobile, or email
                 </label>
 
-                <div className="relative">
-                  <Mail
-                    size={17}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a18d81]"
-                  />
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <div className="relative flex-1">
+                    <Search
+                      size={17}
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a18d81]"
+                    />
 
-                  <input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    maxLength={254}
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    className="h-12 w-full rounded-xl border border-[#eee2da] bg-[#fffaf7] pl-11 pr-4 text-sm outline-none transition placeholder:text-[#b4a399] focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
-                  />
+                    <input
+                      id="participant-lookup"
+                      type="text"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      required
+                      maxLength={254}
+                      placeholder="Enter your name, mobile number, or email"
+                      className="h-12 w-full rounded-xl border border-[#eee2da] bg-[#fffaf7] pl-11 pr-4 text-sm outline-none transition placeholder:text-[#b4a399] focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={searching || !query.trim()}
+                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-6 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:bg-[#c94b08] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {searching ? (
+                      <>
+                        <Loader2 size={17} className="animate-spin" />
+                        Searching...
+                      </>
+                    ) : (
+                      <>
+                        Search certificates
+                        <ArrowRight size={16} />
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
-
-              <button
-                type="submit"
-                disabled={searching || !hasSearchInput}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-5 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:bg-[#c94b08] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {searching ? (
-                  <Loader2 size={17} className="animate-spin" />
-                ) : (
-                  <Search size={17} />
-                )}
-
-                {searching ? "Verifying details..." : "Find my certificates"}
-              </button>
             </form>
 
-            <div className="mt-5 flex items-start gap-2 rounded-xl bg-[#fffaf7] p-3 text-[11px] leading-5 text-[#8b776b]">
+            <div className="mt-6 flex items-start gap-2 rounded-xl bg-[#fffaf7] p-3 text-[11px] leading-5 text-[#8b776b]">
               <ShieldCheck
                 size={15}
                 className="mt-0.5 shrink-0 text-emerald-600"
@@ -427,7 +370,7 @@ export default function PublicEventPage({
 
         {/* Results */}
         <div className="min-w-0">
-          <div className="flex h-full min-h-[360px] flex-col rounded-2xl border border-[#f1e6df] bg-white p-5 shadow-sm sm:p-7">
+          <div className="flex h-full min-h-[320px] flex-col rounded-2xl border border-[#f1e6df] bg-white p-5 shadow-sm sm:p-7">
             <div className="flex items-center gap-3 border-b border-[#f5ede8] pb-5">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
                 <Award size={22} />
