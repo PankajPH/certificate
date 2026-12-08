@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 import { connectDB } from "@/lib/mongodb";
 import Event from "@/models/Event";
+import Category from "@/models/Category";
 import Participant from "@/models/Participant";
 import GeneratedCertificate from "@/models/GeneratedCertificate";
 
@@ -209,16 +210,38 @@ export async function POST(request: NextRequest, context: RouteContext) {
       .sort({ generatedAt: -1 })
       .lean();
 
+    const categoryIds = certificates.map(
+      (certificate) => certificate.categoryId
+    );
+    const categories = categoryIds.length
+      ? await Category.find({ _id: { $in: categoryIds } })
+          .select("_id name")
+          .lean()
+      : [];
+
+    const categoryNames = new Map(
+      categories.map((category) => [String(category._id), category.name])
+    );
+
+    const uniqueNames = Array.from(
+      new Set(
+        participants
+          .map((participant) => participant.participantName?.trim())
+          .filter((name): name is string => Boolean(name))
+      )
+    );
+
     return NextResponse.json({
       success: true,
-      participantName:
-        participants.length === 1 ? participants[0].participantName : "",
+      participantName: uniqueNames.length === 1 ? uniqueNames[0] : "",
       certificates: certificates.map((certificate) => ({
         id: String(certificate._id),
         certificateId: certificate.certificateId,
         fileName: certificate.fileName,
         generatedAt: certificate.generatedAt,
         categoryId: String(certificate.categoryId),
+        categoryName:
+          categoryNames.get(String(certificate.categoryId)) || "",
         participantName:
           participantNames.get(String(certificate.participantId)) || "",
       })),
