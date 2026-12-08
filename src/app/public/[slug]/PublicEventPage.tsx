@@ -293,10 +293,6 @@ export default function PublicEventPage({
         <div className="space-y-5">
           <div className="rounded-2xl border border-orange-100 bg-white p-6 shadow-sm sm:p-8">
             <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-sm font-extrabold text-[#EA580C]">
-                01
-              </div>
-
               <div>
                 <h2 className="text-xl font-extrabold tracking-tight text-[#241000] sm:text-2xl">
                   Find your certificate
