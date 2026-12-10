@@ -22,11 +22,16 @@ type LeanParticipant = {
 };
 
 function normalizeName(value: string) {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[.,]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function stripHonorific(value: string) {
-  return value.replace(/^(dr|mr|mrs|ms|miss|prof)\.?\s+/i, "").trim();
+  return value.replace(/^(dr|mr|mrs|ms|miss|prof)\s+/i, "").trim();
 }
 
 function normalizeMobileDigits(value: unknown) {
@@ -97,16 +102,32 @@ function participantMatchesQuery(
     return mobileCandidates.has(queryDigits);
   }
 
-  // 3. Name match (case-insensitive, normalized spaces, ignores Dr./Mr./Ms. prefixes)
+  // 3. Partial & multi-word name match (case-insensitive, ignores Dr./Mr./Ms. prefixes)
   const storedName = normalizeName(participant.participantName || "");
   const queryName = normalizeName(trimmed);
 
   if (!storedName || !queryName) return false;
 
-  return (
-    storedName === queryName ||
-    stripHonorific(storedName) === stripHonorific(queryName)
-  );
+  const cleanStored = stripHonorific(storedName);
+  const cleanQuery = stripHonorific(queryName);
+
+  if (!cleanQuery) return false;
+
+  // Direct substring match (e.g., "surya" matches "surya vamsi" or "dr surya vamsi")
+  if (
+    storedName.includes(queryName) ||
+    cleanStored.includes(cleanQuery)
+  ) {
+    return true;
+  }
+
+  // Token-based match: every searched word appears somewhere in the participant's name
+  const queryTokens = cleanQuery.split(" ").filter((token) => token.length >= 2);
+  if (queryTokens.length > 0) {
+    return queryTokens.every((token) => cleanStored.includes(token));
+  }
+
+  return false;
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
