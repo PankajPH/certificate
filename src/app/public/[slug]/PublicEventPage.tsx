@@ -67,7 +67,7 @@ export default function PublicEventPage({
   const formatDate = (value: string) =>
     new Date(value).toLocaleDateString("en-IN", {
       day: "2-digit",
-      month: "short",
+      month: "long",
       year: "numeric",
     });
 
@@ -181,29 +181,25 @@ export default function PublicEventPage({
   }
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#fffaf7] text-[#241000]">
+    <main className="min-h-screen bg-[#fffaf7] text-[#241000]">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-8 sm:py-5">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EA580C] text-white shadow-md shadow-orange-500/20 sm:h-11 sm:w-11 sm:rounded-2xl">
-              <Award className="h-5 w-5 sm:h-6 sm:w-6" />
-            </div>
-
-            <div className="min-w-0">
-              <p className="truncate text-sm font-extrabold tracking-tight">
-                Certificate Studio
-              </p>
-              <p className="truncate text-[9px] font-semibold uppercase tracking-[1.6px] text-orange-600 sm:text-[10px] sm:tracking-[2px]">
-                Public Portal
-              </p>
-            </div>
+      <header className="border-b border-orange-100 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8 sm:py-4">
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/logo.png"
+              alt="OnsiteWala — Connecting people, Enhancing events."
+              className="h-9 w-auto object-contain sm:h-11"
+            />
+            <span className="hidden h-6 w-px bg-orange-100 md:inline-block" />
+            <span className="hidden text-[11px] font-semibold uppercase tracking-[2px] text-orange-600 md:inline-block">
+              Public Certificate Portal
+            </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs">
-            <ShieldCheck size={14} className="shrink-0" />
-            <span className="hidden xs:inline sm:inline">Verified</span>
-            <span className="hidden sm:inline">Portal</span>
+          <div className="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:flex">
+            <ShieldCheck size={14} />
+            Secure verification
           </div>
         </div>
       </header>
@@ -224,31 +220,31 @@ export default function PublicEventPage({
               aria-hidden="true"
               className="absolute inset-0 -z-20 h-full w-full object-cover"
             />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#180b04]/90 via-[#241000]/85 to-[#241000]/95 sm:bg-gradient-to-r sm:from-[#180b04]/95 sm:via-[#241000]/80 sm:to-[#241000]/40" />
-            <div className="absolute inset-0 -z-10 bg-black/25" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#180b04]/95 via-[#241000]/80 to-[#241000]/40" />
+            <div className="absolute inset-0 -z-10 bg-black/20" />
           </>
         ) : (
           <>
-            <div className="pointer-events-none absolute -right-24 -top-32 -z-10 h-64 w-64 rounded-full bg-orange-100/70 blur-3xl sm:h-80 sm:w-80" />
-            <div className="pointer-events-none absolute -bottom-40 -left-10 -z-10 h-64 w-64 rounded-full bg-amber-100/50 blur-3xl sm:h-80 sm:w-80" />
+            <div className="pointer-events-none absolute -right-24 -top-32 -z-10 h-80 w-80 rounded-full bg-orange-100/70 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-40 -left-10 -z-10 h-80 w-80 rounded-full bg-amber-100/50 blur-3xl" />
           </>
         )}
 
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-20 lg:py-24">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24 lg:py-28">
           <div className="max-w-3xl">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold sm:gap-2 sm:py-1.5 sm:text-xs ${
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold ${
                 event.imageUrl
                   ? "border-white/25 bg-white/10 text-white backdrop-blur-md"
                   : "border-orange-100 bg-orange-50 text-orange-700"
               }`}
             >
-              <Award size={13} className="shrink-0" />
+              <Award size={14} />
               Official event certificate portal
             </span>
 
             <h1
-              className={`mt-4 text-2xl font-extrabold leading-[1.2] tracking-tight sm:mt-6 sm:text-5xl lg:text-6xl ${
+              className={`mt-6 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl ${
                 event.imageUrl ? "text-white" : "text-[#241000]"
               }`}
             >
@@ -257,7 +253,7 @@ export default function PublicEventPage({
 
             {event.description && (
               <p
-                className={`mt-3.5 max-w-2xl text-sm leading-6 sm:mt-5 sm:text-base sm:leading-7 ${
+                className={`mt-5 max-w-2xl text-sm leading-7 sm:text-base ${
                   event.imageUrl ? "text-white/85" : "text-[#806e63]"
                 }`}
               >
@@ -266,42 +262,38 @@ export default function PublicEventPage({
             )}
 
             <div
-              className={`mt-5 flex flex-col gap-2.5 text-xs sm:mt-7 sm:flex-row sm:flex-wrap sm:gap-x-6 sm:gap-y-3 sm:text-sm ${
+              className={`mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm ${
                 event.imageUrl ? "text-white/90" : "text-[#806e63]"
               }`}
             >
-              <span className="inline-flex items-start gap-2 sm:items-center">
+              <span className="inline-flex items-center gap-2">
                 <CalendarDays
-                  size={15}
-                  className={`mt-0.5 shrink-0 sm:mt-0 ${
+                  size={16}
+                  className={
                     event.imageUrl ? "text-orange-300" : "text-orange-600"
-                  }`}
+                  }
                 />
-                <span>
-                  {formatDate(event.startDate)} – {formatDate(event.endDate)}
-                </span>
+                {formatDate(event.startDate)} – {formatDate(event.endDate)}
               </span>
 
-              <span className="inline-flex items-start gap-2 sm:items-center">
+              <span className="inline-flex items-center gap-2">
                 <MapPin
-                  size={15}
-                  className={`mt-0.5 shrink-0 sm:mt-0 ${
+                  size={16}
+                  className={
                     event.imageUrl ? "text-orange-300" : "text-orange-600"
-                  }`}
+                  }
                 />
-                <span>
-                  {event.venue}, {event.city}
-                </span>
+                {event.venue}, {event.city}
               </span>
             </div>
 
             {event.organizer && (
               <p
-                className={`mt-3.5 text-xs ${
+                className={`mt-4 text-xs ${
                   event.imageUrl ? "text-white/75" : "text-[#a18d81]"
                 }`}
               >
-                Organized by <span className="font-semibold">{event.organizer}</span>
+                Organized by {event.organizer}
               </p>
             )}
           </div>
@@ -309,20 +301,23 @@ export default function PublicEventPage({
       </section>
 
       {/* Certificate Access */}
-      <section className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:gap-8 sm:px-8 sm:py-12 lg:grid-cols-[1.05fr_0.95fr] lg:py-16">
-        <div className="min-w-0 space-y-5">
-          <div className="rounded-2xl border border-orange-100 bg-white p-5 shadow-sm sm:p-8">
-            <div>
-              <h2 className="text-lg font-extrabold tracking-tight text-[#241000] sm:text-2xl">
-                Find your certificate
-              </h2>
-              <p className="mt-1.5 text-xs leading-5 text-[#806e63] sm:text-sm sm:leading-6">
-                Search using the name, mobile number, or email address provided
-                during registration.
-              </p>
+      <section className="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:py-16">
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-orange-100 bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex items-start gap-4">
+
+              <div>
+                <h2 className="text-xl font-extrabold tracking-tight text-[#241000] sm:text-2xl">
+                  Find your certificate
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-[#806e63]">
+                  Search using the name, mobile number, or email address
+                  provided during registration.
+                </p>
+              </div>
             </div>
 
-            <form onSubmit={handleSearch} className="mt-5 space-y-4 sm:mt-6">
+            <form onSubmit={handleSearch} className="mt-6 space-y-4">
               <div>
                 <label
                   htmlFor="participant-lookup"
@@ -345,15 +340,15 @@ export default function PublicEventPage({
                       onChange={(e) => setQuery(e.target.value)}
                       required
                       maxLength={254}
-                      placeholder="Name, mobile number, or email"
-                      className="h-12 w-full rounded-xl border border-[#eee2da] bg-[#fffaf7] pl-10 pr-4 text-base outline-none transition placeholder:text-[#b4a399] focus:border-orange-400 focus:ring-4 focus:ring-orange-100 sm:pl-11 sm:text-sm"
+                      placeholder="Enter your name, mobile number, or email"
+                      className="h-12 w-full rounded-xl border border-[#eee2da] bg-[#fffaf7] pl-11 pr-4 text-base outline-none transition placeholder:text-[#b4a399] focus:border-orange-400 focus:ring-4 focus:ring-orange-100 sm:text-sm"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={searching || !query.trim()}
-                    className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-6 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:bg-[#c94b08] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-6 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:bg-[#c94b08] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {searching ? (
                       <>
@@ -371,29 +366,29 @@ export default function PublicEventPage({
               </div>
             </form>
 
-            <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-[#fffaf7] p-3 text-[11px] leading-5 text-[#8b776b] sm:mt-6">
+            <div className="mt-6 flex items-start gap-2 rounded-xl bg-[#fffaf7] p-3 text-[11px] leading-5 text-[#8b776b]">
               <ShieldCheck
                 size={15}
                 className="mt-0.5 shrink-0 text-emerald-600"
               />
-              <span>
-                Your details are used only to verify certificate access and are
-                never displayed publicly.
-              </span>
+              Your details are used only to verify certificate access and are
+              never displayed publicly.
             </div>
           </div>
         </div>
 
         {/* Results */}
         <div className="min-w-0">
-          <div className="flex h-full flex-col rounded-2xl border border-[#f1e6df] bg-white p-5 shadow-sm sm:min-h-[320px] sm:p-7">
-            <div className="flex items-center gap-3 border-b border-[#f5ede8] pb-4 sm:pb-5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600 sm:h-11 sm:w-11">
-                <Award size={20} className="sm:h-[22px] sm:w-[22px]" />
+          <div className="flex h-full min-h-[320px] flex-col rounded-2xl border border-[#f1e6df] bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex items-center gap-3 border-b border-[#f5ede8] pb-5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+                <Award size={22} />
               </div>
 
-              <div className="min-w-0">
-                <h3 className="font-bold text-[#241000]">Your certificates</h3>
+              <div>
+                <h3 className="font-bold text-[#241000]">
+                  Your certificates
+                </h3>
                 <p className="mt-0.5 text-xs text-[#a18d81]">
                   Verified event certificates appear here
                 </p>
@@ -403,29 +398,29 @@ export default function PublicEventPage({
             {error && (
               <div
                 role="alert"
-                className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3.5 text-xs leading-5 text-red-700 sm:mt-5 sm:p-4 sm:text-sm"
+                className="mt-5 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700"
               >
                 {error}
               </div>
             )}
 
             {notice && !error && (
-              <div className="mt-4 rounded-xl border border-amber-100 bg-amber-50 p-3.5 text-xs leading-5 text-amber-800 sm:mt-5 sm:p-4 sm:text-sm">
+              <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50 p-4 text-sm text-amber-800">
                 {notice}
               </div>
             )}
 
             {certificates.length > 0 ? (
-              <div className="mt-4 sm:mt-5">
-                <div className="mb-4 flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-[#241000]">
+              <div className="mt-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-[#241000]">
                       {participantName
                         ? `Hello, ${participantName}`
                         : "Matching certificates"}
                     </p>
 
-                    <p className="mt-0.5 text-xs text-[#8b776b]">
+                    <p className="mt-1 text-xs text-[#8b776b]">
                       {certificates.length} certificate
                       {certificates.length === 1 ? "" : "s"} available
                       {uniqueCategoryCount > 1
@@ -434,7 +429,7 @@ export default function PublicEventPage({
                     </p>
                   </div>
 
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
                     <CheckCircle2 size={12} />
                     Verified
                   </span>
@@ -448,9 +443,9 @@ export default function PublicEventPage({
                     return (
                       <div
                         key={certificate.id}
-                        className="flex flex-col gap-3.5 rounded-xl border border-[#f1e6df] bg-[#fffaf7]/40 p-4 sm:flex-row sm:items-center sm:justify-between sm:bg-white"
+                        className="flex flex-col gap-3 rounded-xl border border-[#f1e6df] p-4 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <div className="flex min-w-0 items-start gap-3 sm:items-center">
+                        <div className="flex min-w-0 items-center gap-3">
                           <div
                             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
                               isDownloaded
@@ -461,18 +456,16 @@ export default function PublicEventPage({
                             <FileBadge size={19} />
                           </div>
 
-                          <div className="min-w-0 flex-1">
-                            <p className="break-words text-sm font-bold leading-snug text-[#241000] sm:truncate">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-[#241000]">
                               {certificate.fileName}
                             </p>
 
                             {certificate.categoryName && (
                               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-orange-200/80 bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700">
-                                  <Tag size={11} className="shrink-0" />
-                                  <span className="truncate">
-                                    {certificate.categoryName}
-                                  </span>
+                                <span className="inline-flex items-center gap-1 rounded-md border border-orange-200/80 bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700">
+                                  <Tag size={11} />
+                                  {certificate.categoryName}
                                 </span>
                               </div>
                             )}
@@ -483,8 +476,8 @@ export default function PublicEventPage({
                               </p>
                             )}
 
-                            <p className="mt-1 break-all font-mono text-[11px] text-[#9a877c]">
-                              ID: {certificate.certificateId}
+                            <p className="mt-1 text-[11px] text-[#9a877c]">
+                              Certificate ID: {certificate.certificateId}
                             </p>
                           </div>
                         </div>
@@ -493,7 +486,7 @@ export default function PublicEventPage({
                           type="button"
                           onClick={() => void handleDownload(certificate)}
                           disabled={Boolean(downloadingId)}
-                          className={`inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:h-auto sm:w-auto sm:rounded-lg sm:py-2.5 ${
+                          className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
                             isDownloaded
                               ? "bg-emerald-600 hover:bg-emerald-700"
                               : "bg-[#EA580C] hover:bg-[#c94b08]"
@@ -519,16 +512,16 @@ export default function PublicEventPage({
                 </div>
               </div>
             ) : !error && !notice ? (
-              <div className="flex flex-1 flex-col items-center justify-center py-8 text-center sm:py-12">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#fff5ef] text-orange-500 sm:h-16 sm:w-16">
-                  <FileBadge size={26} className="sm:h-[29px] sm:w-[29px]" />
+              <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#fff5ef] text-orange-500">
+                  <FileBadge size={29} />
                 </div>
 
-                <h4 className="mt-4 text-sm font-bold text-[#49372c] sm:mt-5">
+                <h4 className="mt-5 text-sm font-bold text-[#49372c]">
                   Your certificates will appear here
                 </h4>
 
-                <p className="mt-1.5 max-w-xs text-xs leading-5 text-[#a18d81] sm:mt-2 sm:leading-6">
+                <p className="mt-2 max-w-xs text-xs leading-6 text-[#a18d81]">
                   Enter your name, mobile number, or email address to check
                   whether your event certificates are ready.
                 </p>
@@ -540,14 +533,19 @@ export default function PublicEventPage({
 
       {/* Footer */}
       <footer className="border-t border-orange-100 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-5 text-center text-[11px] text-[#a18d81] sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-6 sm:text-left">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-6 text-center text-[11px] text-[#a18d81] sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:text-left">
           <span>
-            © {new Date().getFullYear()} {event.name}. All rights reserved.
+            © 2026 {event.name}. All rights reserved.
           </span>
 
           <span className="inline-flex items-center justify-center gap-1.5">
             <ShieldCheck size={13} className="text-emerald-600" />
-            Powered by Certificate Studio
+            Powered by 
+            <img
+              src="/logo.png"
+              alt="OnsiteWala — Connecting people, Enhancing events."
+              className="h-9 w-auto object-contain sm:h-11"
+            />
           </span>
         </div>
       </footer>
