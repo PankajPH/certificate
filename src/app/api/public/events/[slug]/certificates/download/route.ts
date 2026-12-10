@@ -32,11 +32,16 @@ function safeFilename(filename: string) {
 }
 
 function normalizeName(value: string) {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[.,]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function stripHonorific(value: string) {
-  return value.replace(/^(dr|mr|mrs|ms|miss|prof)\.?\s+/i, "").trim();
+  return value.replace(/^(dr|mr|mrs|ms|miss|prof)\s+/i, "").trim();
 }
 
 function normalizeMobileDigits(value: unknown) {
@@ -111,7 +116,7 @@ function verifyParticipantQuery(
     return mobileCandidates.has(queryDigits);
   }
 
-  // 3. Name match
+  // 3. Partial & multi-word name match (case-insensitive, ignores Dr./Mr./Ms. prefixes)
   const storedName = normalizeName(
     typeof participant.participantName === "string"
       ? participant.participantName
@@ -121,10 +126,24 @@ function verifyParticipantQuery(
 
   if (!storedName || !queryName) return false;
 
-  return (
-    storedName === queryName ||
-    stripHonorific(storedName) === stripHonorific(queryName)
-  );
+  const cleanStored = stripHonorific(storedName);
+  const cleanQuery = stripHonorific(queryName);
+
+  if (!cleanQuery) return false;
+
+  if (
+    storedName.includes(queryName) ||
+    cleanStored.includes(cleanQuery)
+  ) {
+    return true;
+  }
+
+  const queryTokens = cleanQuery.split(" ").filter((token) => token.length >= 2);
+  if (queryTokens.length > 0) {
+    return queryTokens.every((token) => cleanStored.includes(token));
+  }
+
+  return false;
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
