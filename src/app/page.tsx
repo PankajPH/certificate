@@ -94,18 +94,14 @@ export default function Home() {
       <header className="sticky top-0 z-50 border-b border-[#f0e1d5] bg-[#fffaf6]/95 backdrop-blur-xl">
         <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#f97316] to-[#c2410c] text-white shadow-lg shadow-orange-200">
-              <Award size={23} />
+            <div >
+               <img
+              src="/logo.png"
+              alt="OnsiteWala — Connecting people, Enhancing events."
+              className="h-9 w-auto object-contain sm:h-11"
+            />
             </div>
 
-            <div>
-              <p className="text-base font-black tracking-tight text-[#241000] sm:text-lg">
-                Certificate<span className="text-[#ea580c]">Studio</span>
-              </p>
-              <p className="text-[9px] font-bold uppercase tracking-[2px] text-[#a58c7b]">
-                Create. Manage. Celebrate.
-              </p>
-            </div>
           </Link>
 
           <nav className="hidden items-center gap-8 md:flex">
@@ -223,7 +219,7 @@ export default function Home() {
                       Overview Dashboard
                     </p>
                     <p className="text-[9px] text-[#a58c7b]">
-                      Certificate Studio
+                      OnsiteWala-Certificate Studio
                     </p>
                   </div>
                 </div>
@@ -624,17 +620,12 @@ export default function Home() {
       <footer className="border-t border-[#eee0d4] bg-[#fffaf6]">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
           <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#f97316] to-[#c2410c] text-white">
-              <Award size={20} />
-            </div>
-
-            <div>
-              <p className="text-sm font-black text-[#241000]">
-                Certificate<span className="text-[#ea580c]">Studio</span>
-              </p>
-              <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#a58c7b]">
-                Create. Manage. Celebrate.
-              </p>
+            <div >
+               <img
+              src="/logo.png"
+              alt="OnsiteWala — Connecting people, Enhancing events."
+              className="h-9 w-auto object-contain sm:h-11"
+            />
             </div>
           </Link>
 
@@ -657,7 +648,7 @@ export default function Home() {
           </div>
 
           <p className="text-[10px] text-[#a58c7b]">
-            © 2026 Certificate Studio. All rights
+            © 2026 OnsiteWala. All rights
             reserved.
           </p>
         </div>
