@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -15,6 +14,9 @@ import {
   Pencil,
   CheckCircle2,
   Clock3,
+  Trash2,
+  Settings2,
+  X,
 } from "lucide-react";
 
 interface TemplateItem {
@@ -49,6 +51,20 @@ export default function CertificateTemplatesPage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // Edit modal state
+  const [editingTemplate, setEditingTemplate] = useState<TemplateItem | null>(
+    null
+  );
+  const [editName, setEditName] = useState("");
+  const [editFile, setEditFile] = useState<File | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  // Delete confirmation state
+  const [deletingTemplate, setDeletingTemplate] = useState<TemplateItem | null>(
+    null
+  );
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const apiUrl = `/api/events/${eventId}/categories/${categoryId}/templates`;
 
@@ -146,6 +162,104 @@ export default function CertificateTemplatesPage() {
       setError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const openEditModal = (template: TemplateItem) => {
+    setError("");
+    setSuccess("");
+    setEditingTemplate(template);
+    setEditName(template.name);
+    setEditFile(null);
+  };
+
+  const closeEditModal = () => {
+    if (savingEdit) return;
+    setEditingTemplate(null);
+    setEditName("");
+    setEditFile(null);
+  };
+
+  const handleUpdateTemplate = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!editingTemplate) return;
+
+    setError("");
+    setSuccess("");
+
+    if (!editName.trim()) {
+      setError("Template name is required.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("name", editName.trim());
+    if (editFile) {
+      formData.append("file", editFile);
+    }
+
+    try {
+      setSavingEdit(true);
+
+      const response = await fetch(
+        `/api/certificate-templates/${editingTemplate._id}`,
+        {
+          method: "PUT",
+          body: formData,
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to update template.");
+      }
+
+      setEditingTemplate(null);
+      setEditName("");
+      setEditFile(null);
+      setSuccess("Certificate template updated successfully.");
+      await fetchData();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to update template."
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleDeleteTemplate = async () => {
+    if (!deletingTemplate) return;
+
+    setError("");
+    setSuccess("");
+
+    try {
+      setDeletingId(deletingTemplate._id);
+
+      const response = await fetch(
+        `/api/certificate-templates/${deletingTemplate._id}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to delete template.");
+      }
+
+      setDeletingTemplate(null);
+      setSuccess("Certificate template deleted successfully.");
+      await fetchData();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to delete template."
+      );
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -354,7 +468,7 @@ export default function CertificateTemplatesPage() {
                     </span>
                   </div>
 
-                  <div className="mt-5">
+                  <div className="mt-5 space-y-2.5">
                     <Link
                       href={`/admin/events/${eventId}/categories/${categoryId}/templates/${template._id}/design`}
                       className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#c94b08]"
@@ -362,6 +476,26 @@ export default function CertificateTemplatesPage() {
                       <Pencil size={15} />
                       Open Designer
                     </Link>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(template)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#eee2da] bg-white px-3 py-2 text-xs font-semibold text-[#604a3d] transition hover:bg-[#fffaf7]"
+                      >
+                        <Settings2 size={14} />
+                        Edit Design
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setDeletingTemplate(template)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-100 bg-red-50/70 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100/70"
+                      >
+                        <Trash2 size={14} />
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -369,6 +503,143 @@ export default function CertificateTemplatesPage() {
           </div>
         )}
       </section>
+
+      {/* Edit Template Modal */}
+      {editingTemplate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-2xl border border-[#f1e6df] bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-[#241000]">
+                  Edit Certificate Design
+                </h2>
+                <p className="mt-1 text-xs text-[#927e72]">
+                  Rename the template or replace the background file while
+                  keeping your placed fields.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeEditModal}
+                disabled={savingEdit}
+                className="rounded-lg p-1.5 text-[#927e72] hover:bg-[#fffaf7] hover:text-[#241000]"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateTemplate} className="mt-5 space-y-5">
+              <div>
+                <label className="text-sm font-semibold text-[#604a3d]">
+                  Template Name *
+                </label>
+                <input
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="mt-2 h-11 w-full rounded-xl border border-[#eee2da] bg-[#fffdfb] px-4 text-sm text-[#241000] outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-[#604a3d]">
+                  Replace Background File (Optional)
+                </label>
+                <p className="mt-0.5 text-xs text-[#927e72]">
+                  Current file: {editingTemplate.fileName} (
+                  {formatSize(editingTemplate.fileSize)})
+                </p>
+
+                <label
+                  htmlFor="edit-certificate-file"
+                  className="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#eadbd1] bg-[#fffaf7] px-4 py-6 text-center transition hover:border-orange-300"
+                >
+                  <Upload size={22} className="text-orange-600" />
+                  <span className="mt-2 text-sm font-semibold text-[#49372c]">
+                    {editFile
+                      ? editFile.name
+                      : "Click to choose a replacement file"}
+                  </span>
+                  <span className="mt-1 text-xs text-[#927e72]">
+                    Leave empty to keep existing design file · PDF, PNG or JPEG
+                  </span>
+                  <input
+                    id="edit-certificate-file"
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                    className="hidden"
+                    onChange={(e) => setEditFile(e.target.files?.[0] || null)}
+                  />
+                </label>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={closeEditModal}
+                  disabled={savingEdit}
+                  className="rounded-xl border border-[#eee2da] bg-white px-4 py-2.5 text-sm font-semibold text-[#604a3d] hover:bg-[#fffaf7] disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#EA580C] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#c94b08] disabled:opacity-60"
+                >
+                  {savingEdit && (
+                    <Loader2 size={16} className="animate-spin" />
+                  )}
+                  {savingEdit ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deletingTemplate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-[#f1e6df] bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-[#241000]">
+              Delete Template?
+            </h2>
+            <p className="mt-2 text-sm text-[#604a3d]">
+              Are you sure you want to delete{" "}
+              <span className="font-semibold text-[#241000]">
+                {deletingTemplate.name}
+              </span>
+              ? The uploaded background file and field layout will be
+              permanently removed.
+            </p>
+
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeletingTemplate(null)}
+                disabled={deletingId === deletingTemplate._id}
+                className="rounded-xl border border-[#eee2da] bg-white px-4 py-2.5 text-sm font-semibold text-[#604a3d] hover:bg-[#fffaf7] disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDeleteTemplate()}
+                disabled={deletingId === deletingTemplate._id}
+                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+              >
+                {deletingId === deletingTemplate._id && (
+                  <Loader2 size={16} className="animate-spin" />
+                )}
+                {deletingId === deletingTemplate._id
+                  ? "Deleting..."
+                  : "Delete Template"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
