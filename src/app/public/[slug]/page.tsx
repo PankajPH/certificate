@@ -5,6 +5,8 @@ import { connectDB } from "@/lib/mongodb";
 import Event from "@/models/Event";
 import PublicEventPage from "./PublicEventPage";
 
+export const instant = false;
+
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
