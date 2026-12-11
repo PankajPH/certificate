@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -10,7 +9,6 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  Award,
   Loader2,
 } from "lucide-react";
 
@@ -57,19 +55,21 @@ export default function AdminLoginPage() {
       <div className="pointer-events-none absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-orange-300/30 blur-[100px]" />
 
       <div className="relative grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-orange-100 bg-white shadow-[0_25px_80px_rgba(74,32,8,0.10)] md:grid-cols-2">
-
         <section className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#241000] via-[#49200c] to-[#9a3d0b] p-10 text-white md:flex">
           <div className="absolute -right-20 top-20 h-64 w-64 rounded-full border border-white/10" />
           <div className="absolute -right-10 top-32 h-44 w-44 rounded-full border border-white/10" />
 
-          <div className="relative flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500">
-              <Award size={27} />
+          <div className="relative">
+            <div className="inline-flex rounded-2xl bg-white px-4 py-2.5 shadow-lg">
+              <img
+                src="/logo.png"
+                alt="OnsiteWala — Connecting people, Enhancing events."
+                className="h-10 w-auto object-contain"
+              />
             </div>
-            <div>
-              <p className="text-lg font-bold">Certificate Studio</p>
-              <p className="text-xs text-orange-200">Certificate Management System</p>
-            </div>
+            <p className="mt-3 text-xs font-medium text-orange-200">
+              Certificate Management System
+            </p>
           </div>
 
           <div className="relative space-y-5">
@@ -90,14 +90,18 @@ export default function AdminLoginPage() {
           </div>
 
           <p className="relative text-xs text-orange-200/60">
-            © 2026 Certificate Studio. All rights reserved.
+            © 2026 OnsiteWala. All rights reserved.
           </p>
         </section>
 
         <section className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-14">
           <div className="mb-9">
-            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-[#EA580C] md:hidden">
-              <Award size={30} />
+            <div className="mb-6 md:hidden">
+              <img
+                src="/logo.png"
+                alt="OnsiteWala — Connecting people, Enhancing events."
+                className="h-10 w-auto object-contain"
+              />
             </div>
 
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#EA580C]">
