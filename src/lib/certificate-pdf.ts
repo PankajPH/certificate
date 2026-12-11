@@ -52,6 +52,66 @@ export type EventPdfInfo = {
   city?: string;
 };
 
+type CustomFontUrls = {
+  regular: string;
+  bold?: string;
+};
+
+const CUSTOM_FONT_URLS: Record<string, CustomFontUrls> = {
+  "great vibes": {
+    regular:
+      "https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/GreatVibes-Regular.ttf",
+  },
+  "alex brush": {
+    regular:
+      "https://raw.githubusercontent.com/google/fonts/main/ofl/alexbrush/AlexBrush-Regular.ttf",
+  },
+  allura: {
+    regular:
+      "https://raw.githubusercontent.com/google/fonts/main/ofl/allura/Allura-Regular.ttf",
+  },
+  "dancing script": {
+    regular:
+      "https://raw.githubusercontent.com/google/fonts/main/ofl/dancingscript/DancingScript%5Bwght%5D.ttf",
+  },
+  pacifico: {
+    regular:
+      "https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/Pacifico-Regular.ttf",
+  },
+  caveat: {
+    regular:
+      "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf",
+  },
+  "playfair display": {
+    regular:
+      "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf",
+  },
+  cinzel: {
+    regular:
+      "https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/Cinzel%5Bwght%5D.ttf",
+  },
+  montserrat: {
+    regular:
+      "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf",
+  },
+};
+
+const fontBufferCache = new Map<string, Uint8Array>();
+
+async function loadCustomFontBytes(url: string): Promise<Uint8Array> {
+  const cached = fontBufferCache.get(url);
+  if (cached) return cached;
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch font (${response.status}): ${url}`);
+  }
+
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  fontBufferCache.set(url, bytes);
+  return bytes;
+}
+
 export function getGridFSBucket(bucketName: string) {
   const db = mongoose.connection.db;
   if (!db) {
@@ -210,15 +270,57 @@ function wrapText(
   return lines;
 }
 
-function getFontFamily(fontFamily: string, fontWeight: "normal" | "bold") {
+function getStandardFont(fontFamily: string, fontWeight: "normal" | "bold") {
   const family = fontFamily.toLowerCase();
   if (family.includes("courier")) {
     return fontWeight === "bold" ? StandardFonts.CourierBold : StandardFonts.Courier;
   }
-  if (family.includes("times")) {
+  if (
+    family.includes("times") ||
+    family.includes("georgia") ||
+    family.includes("playfair") ||
+    family.includes("cinzel")
+  ) {
     return fontWeight === "bold" ? StandardFonts.TimesRomanBold : StandardFonts.TimesRoman;
   }
   return fontWeight === "bold" ? StandardFonts.HelveticaBold : StandardFonts.Helvetica;
+}
+
+async function resolvePdfFont(
+  outputDocument: PDFDocument,
+  embeddedCache: Map<string, PDFFont>,
+  fontFamily: string,
+  fontWeight: "normal" | "bold"
+): Promise<PDFFont> {
+  const normalizedFamily = fontFamily.trim().toLowerCase();
+  const cacheKey = `${normalizedFamily}:${fontWeight}`;
+  const cached = embeddedCache.get(cacheKey);
+  if (cached) return cached;
+
+  const customEntry = CUSTOM_FONT_URLS[normalizedFamily];
+  if (customEntry) {
+    try {
+      const fontUrl =
+        fontWeight === "bold" && customEntry.bold
+          ? customEntry.bold
+          : customEntry.regular;
+      const bytes = await loadCustomFontBytes(fontUrl);
+      const embedded = await outputDocument.embedFont(bytes, { subset: true });
+      embeddedCache.set(cacheKey, embedded);
+      return embedded;
+    } catch (fontError) {
+      console.warn(
+        `Falling back to standard font for "${fontFamily}":`,
+        fontError
+      );
+    }
+  }
+
+  const fallback = await outputDocument.embedFont(
+    getStandardFont(fontFamily, fontWeight)
+  );
+  embeddedCache.set(cacheKey, fallback);
+  return fallback;
 }
 
 export async function createCertificatePDF(
@@ -259,12 +361,17 @@ export async function createCertificatePDF(
     throw new Error("Unsupported certificate template file type.");
   }
 
+  const embeddedFonts = new Map<string, PDFFont>();
+
   for (const field of fields) {
     const text = getFieldText(field, participant, event, categoryFields).trim();
     if (!text) continue;
 
-    const font = await outputDocument.embedFont(
-      getFontFamily(field.fontFamily, field.fontWeight)
+    const font = await resolvePdfFont(
+      outputDocument,
+      embeddedFonts,
+      field.fontFamily,
+      field.fontWeight
     );
 
     const x = (field.x / 100) * pageWidth;
