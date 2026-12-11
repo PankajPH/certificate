@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -7,12 +6,6 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   CalendarDays,
-  Tags,
-  Palette,
-  Users,
-  Award,
-  History,
-  Settings,
   LogOut,
   Menu,
   X,
@@ -23,12 +16,6 @@ import {
 const navigation = [
   { label: "Overview", href: "/admin/dashboard", icon: LayoutDashboard },
   { label: "Events", href: "/admin/events", icon: CalendarDays },
-  // { label: "Categories", href: "/admin/categories", icon: Tags },
-  // { label: "Templates", href: "/admin/templates", icon: Palette },
-  // { label: "Participants", href: "/admin/participants", icon: Users },
-  // { label: "Certificates", href: "/admin/certificates", icon: Award },
-  // { label: "Download History", href: "/admin/downloads", icon: History },
-  // { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
 interface AdminSidebarProps {
@@ -48,6 +35,7 @@ export default function AdminSidebar({
   const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileOpen(false);
   }, [pathname]);
 
@@ -99,15 +87,13 @@ export default function AdminSidebar({
       <header className="sticky top-0 z-40 flex h-[64px] items-center justify-between border-b border-orange-100/80 bg-white/95 px-4 backdrop-blur-xl md:hidden">
         <Link
           href="/admin/dashboard"
-          className="flex items-center gap-2.5"
+          className="flex items-center"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-[#EA580C] text-white shadow-md shadow-orange-500/20">
-            <Award size={20} strokeWidth={2.2} />
-          </span>
-
-          <span className="text-[15px] font-bold tracking-tight text-[#241000]">
-            Certificate Studio
-          </span>
+          <img
+            src="/logo.png"
+            alt="OnsiteWala — Connecting people, Enhancing events."
+            className="h-9 w-auto object-contain"
+          />
         </Link>
 
         <button
@@ -138,19 +124,17 @@ export default function AdminSidebar({
         }`}
       >
         {/* Brand */}
-        <div className="flex h-[76px] shrink-0 items-center gap-3 border-b border-stone-100 px-5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-orange-500 to-[#EA580C] text-white shadow-lg shadow-orange-500/20">
-            <Award size={25} strokeWidth={2.1} />
-          </div>
-
-          <div className="min-w-0">
-            <h2 className="truncate text-[15px] font-extrabold tracking-tight text-[#241000]">
-              Certificate Studio
-            </h2>
-            <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[2.2px] text-orange-600">
-              Administration
-            </p>
-          </div>
+        <div className="flex flex-col justify-center border-b border-stone-100 px-5 py-4">
+          <Link href="/admin/dashboard" className="block">
+            <img
+              src="/logo.png"
+              alt="OnsiteWala — Connecting people, Enhancing events."
+              className="h-10 w-auto object-contain"
+            />
+          </Link>
+          <p className="mt-1.5 text-[9px] font-bold uppercase tracking-[2.2px] text-orange-600">
+            Certificate Administration
+          </p>
         </div>
 
         {/* Navigation Label */}
@@ -251,7 +235,7 @@ export default function AdminSidebar({
           </button>
 
           <p className="mt-3 text-center text-[9px] font-medium tracking-wide text-stone-400">
-            CERTIFICATE STUDIO · ADMIN PANEL
+            ONSITEWALA · ADMIN PANEL
           </p>
         </div>
       </aside>
